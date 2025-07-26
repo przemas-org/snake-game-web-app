@@ -1,23 +1,14 @@
-import { useState } from 'react'
+import SnakeGame from './components/SnakeGame'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
     <div className="app">
       <header className="app-header">
-        <h1>React + Vite App</h1>
+        <h1>Snake Game</h1>
       </header>
       <main className="app-main">
-        <div className="card">
-          <button onClick={() => setCount(count => count + 1)}>
-            Count is {count}
-          </button>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test HMR
-          </p>
-        </div>
+        <SnakeGame />
       </main>
     </div>
   )
