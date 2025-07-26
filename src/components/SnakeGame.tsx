@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import './SnakeGame.css'
 
 type Position = {
@@ -18,6 +18,24 @@ export default function SnakeGame() {
   const [direction, setDirection] = useState<Direction>('RIGHT')
   const [isGameOver, setIsGameOver] = useState(false)
   const [score, setScore] = useState(0)
+  const wsRef = useRef<WebSocket | null>(null)
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    wsRef.current = new WebSocket('ws://localhost:3001')
+
+    wsRef.current.onopen = () => {
+      console.log('Connected to server')
+    }
+
+    wsRef.current.onerror = (error) => {
+      console.error('WebSocket error:', error)
+    }
+
+    return () => {
+      wsRef.current?.close()
+    }
+  }, [])
 
   const generateFood = useCallback((): Position => {
     const newFood = {
@@ -55,6 +73,8 @@ export default function SnakeGame() {
       // Check if snake hits itself
       if (currentSnake.some(segment => segment.x === newHead.x && segment.y === newHead.y)) {
         setIsGameOver(true)
+        // Notify server about game over
+        wsRef.current?.send(JSON.stringify({ type: 'gameOver', score }))
         return currentSnake
       }
 
@@ -70,7 +90,7 @@ export default function SnakeGame() {
 
       return newSnake
     })
-  }, [direction, food, generateFood, isGameOver])
+  }, [direction, food, generateFood, isGameOver, score])
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -110,7 +130,17 @@ export default function SnakeGame() {
     setDirection('RIGHT')
     setIsGameOver(false)
     setScore(0)
+    // Notify server about new game
+    wsRef.current?.send(JSON.stringify({ type: 'gameStart' }))
   }
+
+  // Send initial gameStart message when component mounts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      wsRef.current?.send(JSON.stringify({ type: 'gameStart' }))
+    }, 1000) // Wait for WebSocket connection to establish
+    return () => clearTimeout(timer)
+  }, [])
 
   return (
     <div className="snake-game">
