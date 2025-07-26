@@ -8,8 +8,8 @@ type Position = {
 
 type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'
 
-const GRID_SIZE = 20
-const CELL_SIZE = 20
+const GRID_SIZE = 16
+const CELL_SIZE = 25
 const INITIAL_SPEED = 150
 
 export default function SnakeGame() {
