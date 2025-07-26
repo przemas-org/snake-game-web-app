@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { GameWebSocket } from '../services/GameWebSocket'
 import './SnakeGame.css'
 
 type Position = {
@@ -18,22 +19,15 @@ export default function SnakeGame() {
   const [direction, setDirection] = useState<Direction>('RIGHT')
   const [isGameOver, setIsGameOver] = useState(false)
   const [score, setScore] = useState(0)
-  const wsRef = useRef<WebSocket | null>(null)
+  const gameWsRef = useRef<GameWebSocket | null>(null)
 
   // Initialize WebSocket connection
   useEffect(() => {
-    wsRef.current = new WebSocket('ws://localhost:3001')
-
-    wsRef.current.onopen = () => {
-      console.log('Connected to server')
-    }
-
-    wsRef.current.onerror = (error) => {
-      console.error('WebSocket error:', error)
-    }
+    gameWsRef.current = new GameWebSocket()
+    gameWsRef.current.connect()
 
     return () => {
-      wsRef.current?.close()
+      gameWsRef.current?.disconnect()
     }
   }, [])
 
@@ -74,7 +68,7 @@ export default function SnakeGame() {
       if (currentSnake.some(segment => segment.x === newHead.x && segment.y === newHead.y)) {
         setIsGameOver(true)
         // Notify server about game over
-        wsRef.current?.send(JSON.stringify({ type: 'gameOver', score }))
+        gameWsRef.current?.sendGameOver(score)
         return currentSnake
       }
 
@@ -131,13 +125,13 @@ export default function SnakeGame() {
     setIsGameOver(false)
     setScore(0)
     // Notify server about new game
-    wsRef.current?.send(JSON.stringify({ type: 'gameStart' }))
+    gameWsRef.current?.sendGameStart()
   }
 
   // Send initial gameStart message when component mounts
   useEffect(() => {
     const timer = setTimeout(() => {
-      wsRef.current?.send(JSON.stringify({ type: 'gameStart' }))
+      gameWsRef.current?.sendGameStart()
     }, 1000) // Wait for WebSocket connection to establish
     return () => clearTimeout(timer)
   }, [])
