@@ -1,13 +1,13 @@
+import express from 'express';
+import { WebSocketServer } from 'ws';
+import { createServer } from 'http';
+import config from '../config.json' assert { type: 'json' };
 import type { WebSocket as WS } from 'ws';
-const express = require('express');
-const { WebSocketServer } = require('ws');
-const http = require('http');
-const config = require('../config.json');
 
 const { host: HOST, port: PORT } = config.server;
 
 const app = express();
-const server = http.createServer(app);
+const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
 // Store active connections
