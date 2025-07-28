@@ -2,6 +2,9 @@ import type { WebSocket as WS } from 'ws';
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const http = require('http');
+const config = require('../config.json');
+
+const { host: HOST, port: PORT } = config.server;
 
 const app = express();
 const server = http.createServer(app);
@@ -40,8 +43,6 @@ wss.on('connection', (ws: WS) => {
   });
 });
 
-const PORT = process.env.PORT || 3001;
-
-server.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Server is running on http://${HOST}:${PORT}`);
 }); 

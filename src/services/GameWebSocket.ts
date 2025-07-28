@@ -1,3 +1,5 @@
+import { getWebSocketUrl } from '../config';
+
 type GameEvent = {
   type: 'gameStart' | 'gameOver';
   score?: number;
@@ -7,8 +9,8 @@ export class GameWebSocket {
   private ws: WebSocket | null = null;
   private readonly url: string;
 
-  constructor(url: string = 'ws://localhost:3001') {
-    this.url = url;
+  constructor() {
+    this.url = getWebSocketUrl();
   }
 
   connect(): void {
