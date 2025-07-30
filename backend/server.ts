@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import config from '../config.json' assert { type: 'json' };
 import type { WebSocket as WS } from 'ws';
+import fs from 'fs';
 
 const { host: HOST, port: PORT } = config.server;
 
@@ -24,28 +25,49 @@ class MockUARTService implements UARTService {
 }
 
 // Get UART service instance based on environment
-function getUARTService(): UARTService {
+async function getUARTService(): Promise<UARTService> {
   // Check if we're running on a Raspberry Pi by checking for /dev/serial0
-  const fs = require('fs');
   if (fs.existsSync('/dev/serial0')) {
     console.log('Running on Raspberry Pi - initializing real UART');
     try {
       // Dynamically import raspi modules only when needed
-      const { init } = require('raspi');
-      const { Serial } = require('raspi-serial');
+      const raspi = await import('raspi');
+      const raspiSerial = await import('raspi-serial');
       
       class RealUARTService implements UARTService {
         private serial: any = null;
+        private messageBuffer: string = '';
 
         constructor() {
-          init(() => {
-            this.serial = new Serial({
+          raspi.init(() => {
+            this.serial = new raspiSerial.Serial({
               portId: '/dev/serial0',
               baudRate: 9600
             });
 
             this.serial.open(() => {
               console.log('UART initialized');
+              
+              // Set up message receiving with buffering
+              this.serial.on('data', (data: Buffer) => {
+                // Add new data to buffer
+                this.messageBuffer += data.toString();
+                
+                // Process complete messages
+                const messages = this.messageBuffer.split('\n');
+                
+                // The last element might be incomplete, keep it in the buffer
+                this.messageBuffer = messages[messages.length - 1];
+                
+                // Process all complete messages
+                for (let i = 0; i < messages.length - 1; i++) {
+                  const message = messages[i].trim();
+                  if (message) {
+                    console.log('[UART] Received message:', message);
+                    handleUARTMessage(message);
+                  }
+                }
+              });
             });
           });
         }
@@ -74,10 +96,39 @@ function getUARTService(): UARTService {
   }
 }
 
+// Handle incoming UART messages
+function handleUARTMessage(message: string) {
+  switch (message) {
+    case 'TURN_UP':
+      console.log('UART Command: Turn Up');
+      break;
+    case 'TURN_DOWN':
+      console.log('UART Command: Turn Down');
+      break;
+    case 'TURN_LEFT':
+      console.log('UART Command: Turn Left');
+      break;
+    case 'TURN_RIGHT':
+      console.log('UART Command: Turn Right');
+      break;
+    default:
+      console.log('Unknown UART message:', message);
+  }
+}
+
 const app = express();
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
-const uartService = getUARTService();
+
+// Initialize UART service
+let uartService: UARTService;
+getUARTService().then(service => {
+  uartService = service;
+  console.log('UART service initialized successfully');
+}).catch(error => {
+  console.error('Failed to initialize UART service:', error);
+  uartService = new MockUARTService();
+});
 
 // Store active connections
 const connections = new Set<WS>();
