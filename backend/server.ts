@@ -9,21 +9,43 @@ const { host: HOST, port: PORT } = config.server;
 
 // Handle incoming UART messages
 function handleUARTMessage(message: string) {
+  let direction: string | null = null;
+  
   switch (message) {
     case 'TURN_UP':
       console.log('UART Command: Turn Up');
+      direction = 'UP';
       break;
     case 'TURN_DOWN':
       console.log('UART Command: Turn Down');
+      direction = 'DOWN';
       break;
     case 'TURN_LEFT':
       console.log('UART Command: Turn Left');
+      direction = 'LEFT';
       break;
     case 'TURN_RIGHT':
       console.log('UART Command: Turn Right');
+      direction = 'RIGHT';
       break;
     default:
       console.log('Unknown UART message:', message);
+  }
+
+  // Broadcast direction to all connected WebSocket clients
+  if (direction) {
+    const directionMessage = JSON.stringify({
+      type: 'direction',
+      direction: direction
+    });
+    
+    connections.forEach(ws => {
+      if (ws.readyState === 1) { // WebSocket.OPEN
+        ws.send(directionMessage);
+      }
+    });
+    
+    console.log(`Broadcasted direction: ${direction} to ${connections.size} clients`);
   }
 }
 

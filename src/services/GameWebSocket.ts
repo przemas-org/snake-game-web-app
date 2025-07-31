@@ -5,9 +5,15 @@ type GameEvent = {
   score?: number;
 }
 
+type ServerMessage = {
+  type: 'direction';
+  direction: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+}
+
 export class GameWebSocket {
   private ws: WebSocket | null = null;
   private readonly url: string;
+  private onDirectionChange?: (direction: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => void;
 
   constructor() {
     this.url = getWebSocketUrl();
@@ -18,6 +24,19 @@ export class GameWebSocket {
 
     this.ws.onopen = () => {
       console.log('Connected to server');
+    };
+
+    this.ws.onmessage = (event) => {
+      try {
+        const message: ServerMessage = JSON.parse(event.data);
+        console.log('Received server message:', message);
+        
+        if (message.type === 'direction' && this.onDirectionChange) {
+          this.onDirectionChange(message.direction);
+        }
+      } catch (error) {
+        console.error('Error parsing server message:', error);
+      }
     };
 
     this.ws.onerror = (error) => {
@@ -38,6 +57,10 @@ export class GameWebSocket {
   sendGameOver(score: number): void {
     const event: GameEvent = { type: 'gameOver', score };
     this.sendEvent(event);
+  }
+
+  setOnDirectionChange(callback: (direction: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => void): void {
+    this.onDirectionChange = callback;
   }
 
   private sendEvent(event: GameEvent): void {

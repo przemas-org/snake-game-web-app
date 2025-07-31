@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { GameWebSocket } from '../services/GameWebSocket'
 import './SnakeGame.css'
 
@@ -25,6 +25,25 @@ export default function SnakeGame() {
   useEffect(() => {
     gameWsRef.current = new GameWebSocket()
     gameWsRef.current.connect()
+
+    // Set up direction change handler for server messages
+    gameWsRef.current.setOnDirectionChange((newDirection) => {
+      setDirection(currentDirection => {
+        // Apply same direction validation as keyboard input
+        switch (newDirection) {
+          case 'UP':
+            return currentDirection !== 'DOWN' ? 'UP' : currentDirection
+          case 'DOWN':
+            return currentDirection !== 'UP' ? 'DOWN' : currentDirection
+          case 'LEFT':
+            return currentDirection !== 'RIGHT' ? 'LEFT' : currentDirection
+          case 'RIGHT':
+            return currentDirection !== 'LEFT' ? 'RIGHT' : currentDirection
+          default:
+            return currentDirection
+        }
+      })
+    })
 
     return () => {
       gameWsRef.current?.disconnect()
