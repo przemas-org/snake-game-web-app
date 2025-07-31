@@ -1,7 +1,7 @@
 import { getWebSocketUrl } from '../config';
 
 type GameEvent = {
-  type: 'gameStart' | 'gameOver';
+  type: 'gameStart' | 'gameOver' | 'scoreUpdate';
   score?: number;
 }
 
@@ -56,6 +56,11 @@ export class GameWebSocket {
 
   sendGameOver(score: number): void {
     const event: GameEvent = { type: 'gameOver', score };
+    this.sendEvent(event);
+  }
+
+  sendScoreUpdate(score: number): void {
+    const event: GameEvent = { type: 'scoreUpdate', score };
     this.sendEvent(event);
   }
 

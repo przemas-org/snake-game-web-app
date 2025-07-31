@@ -155,6 +155,13 @@ export default function SnakeGame() {
     return () => clearTimeout(timer)
   }, [])
 
+  // Send score updates to server whenever score changes
+  useEffect(() => {
+    if (score > 0) { // Only send updates after the initial score of 0
+      gameWsRef.current?.sendScoreUpdate(score)
+    }
+  }, [score])
+
   return (
     <div className="snake-game">
       <div className="game-info">

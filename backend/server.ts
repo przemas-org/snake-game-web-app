@@ -80,6 +80,10 @@ wss.on('connection', (ws: WS) => {
           console.log('Game started');
           uartService.sendMessage('GAME_START');
           break;
+        case 'scoreUpdate':
+          console.log('Score updated:', data.score);
+          uartService.sendMessage(`SCORE_UPDATE:${data.score}`);
+          break;
         case 'gameOver':
           console.log('Game over with score:', data.score);
           uartService.sendMessage(`GAME_OVER:${data.score}`);
