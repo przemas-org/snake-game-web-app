@@ -1,11 +1,38 @@
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
-import config from '../config.json' assert { type: 'json' };
+import { readFileSync, existsSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 import type { WebSocket as WS } from 'ws';
 import { UARTService, getUARTService, MockUARTService } from './services/UARTService.js';
 
-const { host: HOST, port: PORT } = config.server;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Load config.json if it exists, otherwise use defaults
+let config = {
+  server: {
+    host: 'localhost',
+    port: 3001
+  }
+};
+
+const configPath = join(__dirname, '../config.json');
+if (existsSync(configPath)) {
+  try {
+    config = JSON.parse(readFileSync(configPath, 'utf8'));
+    console.log('📄 Loaded configuration from config.json');
+  } catch (error) {
+    console.warn('⚠️  Failed to parse config.json, using defaults:', error);
+  }
+} else {
+  console.log('📄 Using default configuration (config.json not found)');
+}
+
+// Use environment variables if available, otherwise fall back to config, then defaults
+const HOST = process.env.HOST || config.server?.host || 'localhost';
+const PORT = parseInt(process.env.PORT || config.server?.port?.toString() || '3001');
 
 // Handle incoming UART messages
 function handleUARTMessage(message: string) {
@@ -53,15 +80,22 @@ const app = express();
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
-// Initialize UART service
-let uartService: UARTService;
-getUARTService(handleUARTMessage).then(service => {
-  uartService = service;
-  console.log('UART service initialized successfully');
-}).catch(error => {
-  console.error('Failed to initialize UART service:', error);
-  uartService = new MockUARTService();
-});
+// Initialize UART service with better error handling
+let uartService: UARTService = new MockUARTService(); // Initialize with mock as fallback
+
+console.log('🔧 Initializing UART service...');
+getUARTService(handleUARTMessage)
+  .then(service => {
+    uartService = service;
+    console.log('✅ UART service initialized successfully');
+  })
+  .catch(error => {
+    console.error('❌ Failed to initialize UART service:', error);
+    console.log('📝 Using mock UART service for development');
+    console.log('💡 Tip: Check backend/README.md for troubleshooting steps');
+    
+    // uartService is already initialized with MockUARTService as fallback
+  });
 
 // Store active connections
 const connections = new Set<WS>();
@@ -109,5 +143,14 @@ process.on('SIGINT', () => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Server is running on http://${HOST}:${PORT}`);
-}); 
+  console.log('🚀 Snake Game Backend Server Started');
+  console.log(`📡 Server running on http://${HOST}:${PORT}`);
+  console.log(`🖥️  Platform: ${process.platform} ${process.arch}`);
+  console.log(`📂 Working directory: ${process.cwd()}`);
+  
+  if (process.env.SERIAL_PORT_PATH) {
+    console.log(`🔌 Serial port override: ${process.env.SERIAL_PORT_PATH}`);
+  }
+  
+  console.log('📋 Ready to accept WebSocket connections');
+});
