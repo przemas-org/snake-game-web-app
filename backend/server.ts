@@ -88,7 +88,7 @@ wss.on('connection', (ws: WS) => {
   ws.on('message', (message: Buffer) => {
     try {
       const data = JSON.parse(message.toString());
-      console.log('Received:', data);
+      // console.log('Received:', data);
       
       switch (data.type) {
         case 'gameStart':
@@ -102,6 +102,25 @@ wss.on('connection', (ws: WS) => {
         case 'gameOver':
           console.log('Game over with score:', data.score);
           uartService.sendMessage(`GAME_OVER:${data.score}`);
+          break;
+        case 'boardSnapshot':
+          if (data.boardData) {
+            try {
+              // Decode base64 back to bytes
+              const binaryString = atob(data.boardData);
+              const bytes = new Uint8Array(binaryString.length);
+              for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+              }
+              
+              // Extract food position (first 2 bytes)
+              const foodX = bytes[0];
+              const foodY = bytes[1];
+              console.log(`BOARD: Food position X=${foodX}, Y=${foodY}`);
+            } catch (error) {
+              console.error('Error processing board snapshot:', error);
+            }
+          }
           break;
         default:
           console.log('Unknown message type:', data.type);

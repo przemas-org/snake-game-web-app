@@ -1,8 +1,9 @@
 import { getWebSocketUrl } from '../config';
 
 type GameEvent = {
-  type: 'gameStart' | 'gameOver' | 'scoreUpdate';
+  type: 'gameStart' | 'gameOver' | 'scoreUpdate' | 'boardSnapshot';
   score?: number;
+  boardData?: string;
 }
 
 type ServerMessage = {
@@ -64,6 +65,13 @@ export class GameWebSocket {
     this.sendEvent(event);
   }
 
+  sendBoardSnapshot(boardData: Uint8Array): void {
+    // Convert Uint8Array to base64 string for JSON transmission
+    const base64Data = btoa(String.fromCharCode(...boardData));
+    const event: GameEvent = { type: 'boardSnapshot', boardData: base64Data };
+    this.sendEvent(event);
+  }
+
   setOnDirectionChange(callback: (direction: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => void): void {
     this.onDirectionChange = callback;
   }
@@ -75,4 +83,4 @@ export class GameWebSocket {
       console.warn('WebSocket is not connected');
     }
   }
-} 
+}

@@ -21,6 +21,33 @@ export default function SnakeGame() {
   const [score, setScore] = useState(0)
   const gameWsRef = useRef<GameWebSocket | null>(null)
 
+  // Create board snapshot: 258 bytes total
+  // Byte 0: Food X position, Byte 1: Food Y position
+  // Bytes 2-257: 256 bytes for 16x16 grid (0=empty, 1=snake body)
+  const createBoardSnapshot = useCallback((currentSnake: Position[], currentFood: Position): Uint8Array => {
+    const snapshot = new Uint8Array(258);
+    
+    // Set food position (bytes 0 and 1)
+    snapshot[0] = currentFood.x;
+    snapshot[1] = currentFood.y;
+    
+    // Create snake body lookup for efficient checking
+    const snakeSet = new Set<string>();
+    currentSnake.forEach(segment => {
+      snakeSet.add(`${segment.x},${segment.y}`);
+    });
+    
+    // Fill grid data (bytes 2-257)
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const cellIndex = 2 + (y * GRID_SIZE + x);
+        snapshot[cellIndex] = snakeSet.has(`${x},${y}`) ? 1 : 0;
+      }
+    }
+    
+    return snapshot;
+  }, []);
+
   // Initialize WebSocket connection
   useEffect(() => {
     gameWsRef.current = new GameWebSocket()
@@ -162,6 +189,12 @@ export default function SnakeGame() {
     }
   }, [score])
 
+  // Send board snapshot whenever snake position changes
+  useEffect(() => {
+    const snapshot = createBoardSnapshot(snake, food);
+    gameWsRef.current?.sendBoardSnapshot(snapshot);
+  }, [snake, food, createBoardSnapshot])
+
   return (
     <div className="snake-game">
       <div className="game-info">
@@ -204,4 +237,4 @@ export default function SnakeGame() {
       </div>
     </div>
   )
-} 
+}
