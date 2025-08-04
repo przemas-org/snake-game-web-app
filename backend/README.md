@@ -35,14 +35,13 @@ sudo raspi-config
 
 ## Server Configuration
 
-The backend supports multiple configuration methods with the following priority:
+The backend uses environment variables exclusively for configuration.
 
-### Priority Order (highest to lowest):
+### Configuration Priority:
 1. **Environment Variables** (`.env` file or system environment)
-2. **config.json** (optional, for backward compatibility)
-3. **Built-in defaults** (HOST=localhost, PORT=3001)
+2. **Built-in defaults** (HOST=localhost, PORT=3001)
 
-### Environment Variables (Recommended)
+### Environment Variables
 Copy `.env.example` to `.env` and customize:
 
 ```bash
@@ -50,23 +49,20 @@ Copy `.env.example` to `.env` and customize:
 HOST=localhost
 PORT=3001
 
+# Alternative variable names (also supported)
+SERVER_HOST=192.168.0.200
+SERVER_PORT=3001
+
 # Serial Port Configuration (optional)
 SERIAL_PORT_PATH=/dev/ttyUSB0
 ```
 
-### config.json (Optional)
-For backward compatibility, you can still use `config.json`:
+**Supported Environment Variables:**
+- `HOST` or `SERVER_HOST`: Server host address
+- `PORT` or `SERVER_PORT`: Server port number
+- `SERIAL_PORT_PATH`: Override automatic serial port detection
 
-```json
-{
-  "server": {
-    "host": "localhost", 
-    "port": 3001
-  }
-}
-```
-
-**Note:** `config.json` is now optional. The server will use sensible defaults if neither config.json nor environment variables are provided.
+**Note:** The server will use built-in defaults (localhost:3001) if no environment variables are provided.
 
 ## UART Configuration
 

@@ -1,38 +1,19 @@
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
-import { readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { dirname } from 'path';
 import type { WebSocket as WS } from 'ws';
 import { UARTService, getUARTService, MockUARTService } from './services/UARTService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Load config.json if it exists, otherwise use defaults
-let config = {
-  server: {
-    host: 'localhost',
-    port: 3001
-  }
-};
+// Use environment variables with defaults
+const HOST = process.env.SERVER_HOST || process.env.HOST || 'localhost';
+const PORT = parseInt(process.env.SERVER_PORT || process.env.PORT || '3001', 10);
 
-const configPath = join(__dirname, '../config.json');
-if (existsSync(configPath)) {
-  try {
-    config = JSON.parse(readFileSync(configPath, 'utf8'));
-    console.log('📄 Loaded configuration from config.json');
-  } catch (error) {
-    console.warn('⚠️  Failed to parse config.json, using defaults:', error);
-  }
-} else {
-  console.log('📄 Using default configuration (config.json not found)');
-}
-
-// Use environment variables if available, otherwise fall back to config, then defaults
-const HOST = process.env.HOST || config.server?.host || 'localhost';
-const PORT = parseInt(process.env.PORT || config.server?.port?.toString() || '3001');
+console.log('📄 Using environment variables for configuration');
 
 // Handle incoming UART messages
 function handleUARTMessage(message: string) {

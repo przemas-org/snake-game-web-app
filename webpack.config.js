@@ -1,6 +1,7 @@
 import path from 'path';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import MiniCssExtractPlugin from 'mini-css-extract-plugin';
+import webpack from 'webpack';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,6 +65,10 @@ export default {
     }
   },
   plugins: [
+    new webpack.DefinePlugin({
+      'process.env.SERVER_HOST': JSON.stringify(process.env.SERVER_HOST || process.env.HOST || '192.168.0.200'),
+      'process.env.SERVER_PORT': JSON.stringify(process.env.SERVER_PORT || process.env.PORT || '3001')
+    }),
     new HtmlWebpackPlugin({
       template: 'index.html',
       inject: true,
@@ -104,4 +109,4 @@ export default {
     hot: true,
     historyApiFallback: true
   }
-}; 
+};
