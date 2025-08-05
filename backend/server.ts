@@ -93,15 +93,15 @@ wss.on('connection', (ws: WS) => {
       switch (data.type) {
         case 'gameStart':
           console.log('Game started');
-          uartService.sendMessage('GAME_START');
+          uartService.sendMainMessage('GAME_START');
           break;
         case 'scoreUpdate':
           console.log('Score updated:', data.score);
-          uartService.sendMessage(`SCORE_UPDATE:${data.score}`);
+          uartService.sendMainMessage(`SCORE_UPDATE:${data.score}`);
           break;
         case 'gameOver':
           console.log('Game over with score:', data.score);
-          uartService.sendMessage(`GAME_OVER:${data.score}`);
+          uartService.sendMainMessage(`GAME_OVER:${data.score}`);
           break;
         case 'boardSnapshot':
           if (data.boardData) {
@@ -116,7 +116,11 @@ wss.on('connection', (ws: WS) => {
               // Extract food position (first 2 bytes)
               const foodX = bytes[0];
               const foodY = bytes[1];
-              console.log(`BOARD: Food position X=${foodX}, Y=${foodY}`);
+              console.log(`BOARD: Food position X=${foodX}, Y=${foodY}, sending to AVR-BOARD`);
+              
+              // Send board data to AVR-BOARD
+              const boardMessage = `BOARD:${data.boardData}`;
+              uartService.sendBoardMessage(boardMessage);
             } catch (error) {
               console.error('Error processing board snapshot:', error);
             }
@@ -147,10 +151,5 @@ server.listen(PORT, HOST, () => {
   console.log(`📡 Server running on http://${HOST}:${PORT}`);
   console.log(`🖥️  Platform: ${process.platform} ${process.arch}`);
   console.log(`📂 Working directory: ${process.cwd()}`);
-  
-  if (process.env.SERIAL_PORT_PATH) {
-    console.log(`🔌 Serial port override: ${process.env.SERIAL_PORT_PATH}`);
-  }
-  
   console.log('📋 Ready to accept WebSocket connections');
 });
