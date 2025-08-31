@@ -20,6 +20,43 @@ export default function SnakeGame() {
   const [isGameOver, setIsGameOver] = useState(false)
   const [score, setScore] = useState(0)
   const gameWsRef = useRef<GameWebSocket | null>(null)
+  const snakeRef = useRef<Position[]>([{ x: 10, y: 10 }])
+
+  // Keep a ref to latest snake to validate direction changes in callbacks
+  useEffect(() => {
+    snakeRef.current = snake
+  }, [snake])
+
+  const getNextHeadPosition = useCallback((currentHead: Position, newDirection: Direction): Position => {
+    switch (newDirection) {
+      case 'UP':
+        return { x: currentHead.x, y: (currentHead.y - 1 + GRID_SIZE) % GRID_SIZE }
+      case 'DOWN':
+        return { x: currentHead.x, y: (currentHead.y + 1) % GRID_SIZE }
+      case 'LEFT':
+        return { x: (currentHead.x - 1 + GRID_SIZE) % GRID_SIZE, y: currentHead.y }
+      case 'RIGHT':
+        return { x: (currentHead.x + 1) % GRID_SIZE, y: currentHead.y }
+    }
+  }, [])
+
+  const isOppositeDirection = useCallback((a: Direction, b: Direction): boolean => {
+    return (
+      (a === 'UP' && b === 'DOWN') ||
+      (a === 'DOWN' && b === 'UP') ||
+      (a === 'LEFT' && b === 'RIGHT') ||
+      (a === 'RIGHT' && b === 'LEFT')
+    )
+  }, [])
+
+  // Only allow turns that do not immediately collide with the current snake body
+  const canChangeToDirection = useCallback((newDirection: Direction, currentDirection: Direction): boolean => {
+    if (isOppositeDirection(newDirection, currentDirection)) return false
+    const currentHead = snakeRef.current[0]
+    const nextHead = getNextHeadPosition(currentHead, newDirection)
+    const willHitBody = snakeRef.current.some(segment => segment.x === nextHead.x && segment.y === nextHead.y)
+    return !willHitBody
+  }, [getNextHeadPosition, isOppositeDirection])
 
   // Create board snapshot: 258 bytes total
   // Byte 0: Food X position, Byte 1: Food Y position
@@ -55,27 +92,17 @@ export default function SnakeGame() {
 
     // Set up direction change handler for server messages
     gameWsRef.current.setOnDirectionChange((newDirection) => {
-      setDirection(currentDirection => {
-        // Apply same direction validation as keyboard input
-        switch (newDirection) {
-          case 'UP':
-            return currentDirection !== 'DOWN' ? 'UP' : currentDirection
-          case 'DOWN':
-            return currentDirection !== 'UP' ? 'DOWN' : currentDirection
-          case 'LEFT':
-            return currentDirection !== 'RIGHT' ? 'LEFT' : currentDirection
-          case 'RIGHT':
-            return currentDirection !== 'LEFT' ? 'RIGHT' : currentDirection
-          default:
-            return currentDirection
-        }
-      })
+      setDirection(currentDirection => (
+        canChangeToDirection(newDirection as Direction, currentDirection)
+          ? (newDirection as Direction)
+          : currentDirection
+      ))
     })
 
     return () => {
       gameWsRef.current?.disconnect()
     }
-  }, [])
+  }, [canChangeToDirection])
 
   const generateFood = useCallback((): Position => {
     const newFood = {
@@ -141,23 +168,23 @@ export default function SnakeGame() {
 
       switch (e.key) {
         case 'ArrowUp':
-          if (direction !== 'DOWN') setDirection('UP')
+          if (canChangeToDirection('UP', direction)) setDirection('UP')
           break
         case 'ArrowDown':
-          if (direction !== 'UP') setDirection('DOWN')
+          if (canChangeToDirection('DOWN', direction)) setDirection('DOWN')
           break
         case 'ArrowLeft':
-          if (direction !== 'RIGHT') setDirection('LEFT')
+          if (canChangeToDirection('LEFT', direction)) setDirection('LEFT')
           break
         case 'ArrowRight':
-          if (direction !== 'LEFT') setDirection('RIGHT')
+          if (canChangeToDirection('RIGHT', direction)) setDirection('RIGHT')
           break
       }
     }
 
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [direction])
+  }, [direction, canChangeToDirection])
 
   useEffect(() => {
     const gameInterval = setInterval(moveSnake, INITIAL_SPEED)
